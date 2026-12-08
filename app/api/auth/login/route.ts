@@ -1,54 +1,83 @@
 import { NextResponse } from "next/server";
-import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
+import { isRole, safeEqual, SESSION_COOKIE, SESSION_TTL_SECONDS, signSession } from "@/lib/auth/session";
+import { burnPasswordCheck, verifyPassword } from "@/lib/auth/password";
+import { homePathFor } from "@/lib/auth/permissions";
 
-const SESSION_COOKIE = "mnh_session";
+export const dynamic = "force-dynamic";
 
-function signToken(payload: string): string {
-  const secret = process.env.SESSION_SECRET || process.env.CRON_SECRET || "mnh-clinical-session-key";
-  const sig = crypto.createHmac("sha256", secret).update(payload).digest("hex");
-  return `${Buffer.from(payload).toString("base64url")}.${sig}`;
-}
+const BOOTSTRAP_USERNAME = "admin";
+const INVALID = "Invalid username or password.";
 
 export async function POST(request: Request) {
+  let body: any;
   try {
-    const body = await request.json();
-    const username = String(body.username || "").trim();
-    const password = String(body.password || "");
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
 
-    if (!username || !password) {
-      return NextResponse.json({ error: "Username and password are required." }, { status: 400 });
-    }
+  const username = String(body?.username || "").trim();
+  const password = String(body?.password || "");
+  if (!username || !password) {
+    return NextResponse.json({ error: "Username and password are required." }, { status: 400 });
+  }
 
+  try {
     const user = await prisma.user.findFirst({
       where: { OR: [{ username }, { email: username }] },
     });
 
-    const fallbackPass = process.env.CLINICAL_ADMIN_PASSWORD || "admin123";
-    let authenticatedUser: { username: string; role: string } | null = null;
+    let authenticated: { uid: number; username: string; role: string } | null = null;
 
     if (user) {
-      if (user.password === password) {
-        authenticatedUser = { username: user.username, role: user.role };
+      if (!user.active) {
+        await burnPasswordCheck(password);
+        return NextResponse.json({ error: INVALID }, { status: 401 });
       }
-    } else if (username === "admin" && password === fallbackPass) {
-      authenticatedUser = { username: "admin", role: "ADMIN" };
+      // No account lockout: the study has a single researcher, and locking the only
+      // account would let anyone who knows the username deny access. Guessing is
+      // slowed by bcrypt (cost 12); use a long password.
+      if (await verifyPassword(password, user.password)) {
+        authenticated = { uid: user.id, username: user.username, role: user.role };
+      }
+    } else {
+      // Bootstrap admin exists only while CLINICAL_ADMIN_PASSWORD is configured, and
+      // only for the literal "admin" username when no database user claims it.
+      const bootstrap = process.env.CLINICAL_ADMIN_PASSWORD;
+      if (bootstrap && bootstrap.length >= 12 && username === BOOTSTRAP_USERNAME) {
+        if (safeEqual(password, bootstrap)) {
+          authenticated = { uid: 0, username: BOOTSTRAP_USERNAME, role: "ADMIN" };
+        }
+      } else {
+        await burnPasswordCheck(password);
+      }
     }
 
-    if (!authenticatedUser) {
-      return NextResponse.json({ error: "Invalid username or password." }, { status: 401 });
+    if (!authenticated || !isRole(authenticated.role)) {
+      return NextResponse.json({ error: INVALID }, { status: 401 });
     }
 
-    const token = signToken(JSON.stringify({ ...authenticatedUser, iat: Date.now() }));
-    const res = NextResponse.json({ success: true, user: authenticatedUser });
+    const token = await signSession({
+      uid: authenticated.uid,
+      username: authenticated.username,
+      role: authenticated.role,
+    });
+    const res = NextResponse.json({
+      success: true,
+      user: { username: authenticated.username, role: authenticated.role },
+      redirectTo: homePathFor(authenticated.role),
+    });
     res.cookies.set(SESSION_COOKIE, token, {
       httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
-      maxAge: 60 * 60 * 12,
+      maxAge: SESSION_TTL_SECONDS,
     });
     return res;
-  } catch (error: any) {
-    return NextResponse.json({ error: error?.message || "Login failed" }, { status: 500 });
+  } catch (error) {
+    console.error("Login failed:", error);
+    return NextResponse.json({ error: "Login failed. Please try again." }, { status: 500 });
   }
 }
