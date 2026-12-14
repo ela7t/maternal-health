@@ -10,12 +10,15 @@ export const dynamic = "force-dynamic";
  * Delivery reports. Authenticated by the unguessable per-message callback token
  * that the dispatcher put in the callback URL (?token=...). A bare gateway
  * message_id is NOT accepted any more: anyone could have forged it.
+ *
+ * AfroMessage calls this with GET and appends message_id and status to the URL.
  */
 export async function POST(request: Request) {
   try {
-    const url = new URL(request.url);
-    const body = await readWebhookBody(request);
-    const token = url.searchParams.get("token") || String(body.callback_token ?? "");
+    // Our URL already has "?token=", so tolerate a gateway that appends a second "?".
+    const params = new URLSearchParams(new URL(request.url).search.slice(1).replace(/\?/g, "&"));
+    const body = { ...Object.fromEntries(params), ...(await readWebhookBody(request)) } as Record<string, unknown>;
+    const token = params.get("token") || String(body.callback_token ?? "");
     if (!token || token.length < 16) {
       return NextResponse.json({ error: "Missing callback token" }, { status: 401 });
     }
@@ -57,3 +60,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Internal error" }, { status: 500 });
   }
 }
+
+export const GET = POST;

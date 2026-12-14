@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { calculateEddFromLmp, calculateGestationalAge } from "@/lib/clinical/gestational-age";
+import { enrolmentAgeError } from "@/lib/clinical/maternal-age";
 import {
   ancContactDate,
   ANC_CONTACT_WEEKS,
@@ -151,9 +152,8 @@ export async function enrollParticipant(input: EnrollInput, actor: { label: stri
   const language = input.language === "en" ? "en" : "am";
   const ownerType = OWNER_TYPES[input.phoneOwner ?? "self"] ?? "other";
   const dateOfBirth = input.dateOfBirth ? parseClinicalDate(input.dateOfBirth) : null;
-  if (input.dateOfBirth && (!dateOfBirth || dateOfBirth > now)) {
-    throw new DomainError("Date of birth is not valid.", 400);
-  }
+  const ageError = enrolmentAgeError(dateOfBirth, now);
+  if (ageError) throw new DomainError(ageError, 400);
   const facilityId = await resolveFacilityId(input, actor.isAdmin);
 
   let initialAnc: Date | null = null;

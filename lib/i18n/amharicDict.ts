@@ -171,6 +171,8 @@ export const AMHARIC_DICT: Record<string, string> = {
   "DOB": "የልደት ቀን",
   "Dashboard": "ዳሽቦርድ",
   "Date of Birth": "የልደት ቀን",
+  "A valid date of birth is required.": "ትክክለኛ የልደት ቀን ያስፈልጋል።",
+  "Mother must be at least 15 years old to be enrolled.": "እናት ለመመዝገብ ቢያንስ 15 ዓመት መሆን አለባት።",
   "Date of Birth (Calendar)": "የልደት ቀን (የቀን መቁጠሪያ)",
   "Date of Birth (Optional)": "የልደት ቀን (አስገዳጅ ያልሆነ)",
   "Date of Delivery / Outcome": "የወሊድ / የውጤት ቀን",

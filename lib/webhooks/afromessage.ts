@@ -18,8 +18,9 @@ export async function readWebhookBody(request: Request): Promise<Record<string, 
 /** Maps a gateway delivery status to our outbox status, or null if unrecognised. */
 export function mapDeliveryStatus(raw: string): OutboxStatus | null {
   const s = raw.toLowerCase();
-  if (s.includes("undeliver") || s.includes("fail") || s.includes("reject") || s.includes("expire")) return "failed";
-  if (s.includes("deliver")) return "delivered";
+  if (s.includes("undeliv") || s.includes("fail") || s.includes("reject") || s.includes("expire")) return "failed";
+  // "deliv" also covers the carrier short forms DELIVRD and UNDELIV.
+  if (s.includes("deliv")) return "delivered";
   if (s === "sent" || s.includes("submit") || s.includes("sent")) return "sent";
   return null;
 }

@@ -436,7 +436,7 @@ export default async function TodayPage() {
                         <div className="priority-sms-line">
                           <span className="sms-icon-check">✓</span>
                           <span>
-                            Reminder delivered {lastSms.sentAt.toLocaleDateString("en-US", { month: "long", day: "numeric" })}
+                            Reminder sent {lastSms.sentAt.toLocaleDateString("en-US", { month: "long", day: "numeric" })}
                           </span>
                         </div>
                       )}
@@ -529,7 +529,7 @@ export default async function TodayPage() {
                         <div className="priority-sms-line">
                           <span className="sms-icon-check">✓</span>
                           <span>
-                            Reminder delivered {lastSms.sentAt.toLocaleDateString("en-US", { month: "long", day: "numeric" })}
+                            Reminder sent {lastSms.sentAt.toLocaleDateString("en-US", { month: "long", day: "numeric" })}
                           </span>
                         </div>
                       )}
@@ -628,7 +628,7 @@ export default async function TodayPage() {
                       <div className="priority-sms-line">
                         <span className="sms-icon-check">✓</span>
                         <span>
-                          Reminder delivered{" "}
+                          Reminder sent{" "}
                           {lastSms.sentAt.toLocaleDateString("en-US", {
                             month: "long",
                             day: "numeric",
