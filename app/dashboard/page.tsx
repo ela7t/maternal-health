@@ -50,9 +50,8 @@ export default async function DashboardPage() {
 
   const pncAttended = allApts.filter((a) => a.kind === "pnc" && a.status === "attended").length;
   const allSms = participants.flatMap((p) => p.outboxMessages);
-  const deliveredSms = allSms.filter((m) =>
-    ["sent", "delivered", "submitted"].includes(m.status)
-  ).length;
+  const deliveredSms = allSms.filter((m) => m.status === "delivered").length;
+  const dispatchedSms = allSms.filter((m) => ["submitted", "sent", "delivered", "failed"].includes(m.status)).length;
   const failedSms = allSms.filter((m) => m.status === "failed").length;
 
   const rate = (n: number, d: number) =>
@@ -64,7 +63,7 @@ export default async function DashboardPage() {
   const missedTracedRate = rate(tracedMissed, missedApts.length);
   const birthRate = rate(facilityBirths, totalBirths);
   const pncRate = rate(pncAttended, totalBirths);
-  const smsRate = rate(deliveredSms, allSms.length);
+  const smsRate = rate(deliveredSms, dispatchedSms);
   const optOutRate = rate(optedOutCount, participants.length);
 
   return (
@@ -181,7 +180,7 @@ export default async function DashboardPage() {
                 { label: "Missed Visits Traced within 7 Days", n: tracedMissed, d: missedApts.length, r: missedTracedRate, target: 80 },
                 { label: "Institutional / Facility Births Share", n: facilityBirths, d: totalBirths, r: birthRate, target: 90 },
                 { label: "PNC Contact within 7 Days of Birth", n: pncAttended, d: totalBirths, r: pncRate, target: 80 },
-                { label: "Messages Delivered over Dispatched", n: deliveredSms, d: allSms.length, r: smsRate, target: 95, failed: failedSms },
+                { label: "Messages Delivered over Dispatched", n: deliveredSms, d: dispatchedSms, r: smsRate, target: 95, failed: failedSms },
                 { label: "Participant SMS Opt-Out Rate", n: optedOutCount, d: participants.length, r: optOutRate, target: 999 },
               ].map((row) => (
                 <tr key={row.label}>

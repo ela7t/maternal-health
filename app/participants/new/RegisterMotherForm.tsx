@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   calculateGestationalAge,
@@ -8,6 +8,8 @@ import {
   formatEthiopianDate,
   gregorianToEthiopian,
 } from "@/lib/ethiopianCalendar";
+import { calculateAgeYears, enrolmentAgeError } from "@/lib/clinical/maternal-age";
+import { parseClinicalDate } from "@/lib/time/eat";
 
 interface Facility {
   id: number;
@@ -56,7 +58,15 @@ export function RegisterMotherForm({
   const [dobCalType, setDobCalType] = useState<"gregorian" | "ethiopian">("gregorian");
   const [calendarType, setCalendarType] = useState<"gregorian" | "ethiopian">("gregorian");
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // An object, so repeating the same error still triggers the scroll below.
+  const [error, setError] = useState<{ message: string } | null>(null);
+  const showError = (message: string) => setError({ message });
+  const errorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!error) return;
+    errorRef.current?.scrollIntoView({ block: "center" });
+    errorRef.current?.focus({ preventScroll: true });
+  }, [error]);
 
   // Step 1: Identity & language
   const [studyCode, setStudyCode] = useState("");
@@ -123,9 +133,8 @@ export function RegisterMotherForm({
       resolvedDobIso = "";
     }
   }
-  const computedAgeYears = resolvedDobIso
-    ? Math.floor((Date.now() - new Date(resolvedDobIso).getTime()) / (1000 * 3600 * 24 * 365.25))
-    : null;
+  const dob = parseClinicalDate(resolvedDobIso);
+  const dobError = enrolmentAgeError(dob);
 
   const ethLmpGregHint =
     calendarType === "ethiopian" && ethYear && ethMonth && ethDay
@@ -142,22 +151,27 @@ export function RegisterMotherForm({
     e.preventDefault();
     if (!fullName.trim()) {
       setStep(1);
-      setError("Full Name is required.");
+      showError("Full Name is required.");
+      return;
+    }
+    if (dobError) {
+      setStep(1);
+      showError(dobError);
       return;
     }
     if (!phone.trim()) {
       setStep(2);
-      setError("Primary Mobile Phone Number is required.");
+      showError("Primary Mobile Phone Number is required.");
       return;
     }
     if (!smsConsent) {
       setStep(2);
-      setError("Participant SMS consent must be confirmed.");
+      showError("Participant SMS consent must be confirmed.");
       return;
     }
     if (calendarType === "gregorian" && !gregDate && !eddDate) {
       setStep(3);
-      setError("Please enter LMP or EDD date.");
+      showError("Please enter LMP or EDD date.");
       return;
     }
 
@@ -204,7 +218,7 @@ export function RegisterMotherForm({
       router.push(`/participants/${newId}`);
       router.refresh();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "An unexpected error occurred.");
+      showError(err instanceof Error ? err.message : "An unexpected error occurred.");
       setSubmitting(false);
     }
   };
@@ -231,8 +245,8 @@ export function RegisterMotherForm({
       </div>
 
       {error && (
-        <div className="alert-box alert-danger" style={{ marginBottom: "1.25rem" }}>
-          <div>{error}</div>
+        <div ref={errorRef} tabIndex={-1} role="alert" className="alert-box alert-danger" style={{ marginBottom: "1.25rem" }}>
+          <div>{error.message}</div>
         </div>
       )}
 
@@ -329,9 +343,14 @@ export function RegisterMotherForm({
                 </div>
               </div>
             )}
-            {computedAgeYears !== null && computedAgeYears >= 10 && computedAgeYears <= 65 && (
+            {dob && dobError && (
+              <div role="alert" style={{ marginTop: "0.4rem", fontSize: "0.8125rem", color: "#dc2626", fontWeight: 500 }}>
+                {dobError}
+              </div>
+            )}
+            {dob && !dobError && (
               <div style={{ marginTop: "0.4rem", fontSize: "0.8125rem", color: "#10b981", fontWeight: 500 }}>
-                ✓ {computedAgeYears} years old (GC: {resolvedDobIso})
+                ✓ {calculateAgeYears(dob)} years old (GC: {resolvedDobIso})
               </div>
             )}
           </div>
@@ -392,7 +411,11 @@ export function RegisterMotherForm({
               style={{ minHeight: "44px", padding: "0 20px" }}
               onClick={() => {
                 if (!fullName.trim()) {
-                  setError("Please enter the mother's full name.");
+                  showError("Please enter the mother's full name.");
+                  return;
+                }
+                if (dobError) {
+                  showError(dobError);
                   return;
                 }
                 setError(null);
@@ -506,11 +529,11 @@ export function RegisterMotherForm({
               style={{ minHeight: "44px", padding: "0 20px" }}
               onClick={() => {
                 if (!phone.trim()) {
-                  setError("Please enter a primary mobile phone number.");
+                  showError("Please enter a primary mobile phone number.");
                   return;
                 }
                 if (!smsConsent) {
-                  setError("Please confirm participant SMS consent.");
+                  showError("Please confirm participant SMS consent.");
                   return;
                 }
                 setError(null);

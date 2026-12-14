@@ -20,7 +20,7 @@ normal use. **Medium** means it is wrong under specific conditions or is an oper
 | Check | Result |
 |---|---|
 | `npm run typecheck` (`tsc --noEmit`) | clean |
-| `npm test` (vitest) | 44 / 44 pass: calendar, EAT time helpers, send windows, sessions, state machines, indicators |
+| `npm test` (vitest) | 52 / 52 pass: calendar, EAT time helpers, send windows, sessions, state machines, indicators, enrolment age, delivery callback |
 | `npm run build:no-migrate` (`next build`, Next 15.5) | succeeds |
 | Migration on a **fresh** database (`migrate deploy` + `seed` ×2) | applies cleanly; seed is idempotent |
 | Migration on a **legacy** database, created with the old schema via `db push` and loaded with deliberately dirty data (duplicate template variants, two primary phones, free-text pregnancy outcome) | `migrate resolve --applied 0_baseline` then `migrate deploy` succeeds; duplicates merged, outcome text kept in `outcomeNote`, every CHECK constraint validated |
@@ -249,7 +249,9 @@ These are encoded as defaults. Each is a one-line change if the study team decid
    day 1, 3, 10, 42**, follow-up ends at day 49.
 4. **Missed = 1 day grace** after the scheduled EAT day. **On time = within 7 days.**
 5. **Send windows 08:00–10:00 and 19:00–21:00 EAT.**
-6. **Enrolment window:** GA ≥ 4 weeks, EDD not more than 2 weeks in the past.
+6. **Enrolment window:** GA ≥ 4 weeks, EDD not more than 2 weeks in the past. Mother aged 15 or over
+   (lower bound of WHO's 15–49 reproductive-age group), so date of birth is required. Change
+   `MIN_ENROLMENT_AGE_YEARS` in `lib/clinical/maternal-age.ts` if the ethics approval sets another age.
 7. **Unreachable phone after 3 consecutive failures.**
 8. **STOP keywords** (whole message): STOP, STOPALL, UNSUBSCRIBE, QUIT, CANCEL, አቁም, ይቁም. Please
    confirm the Amharic list with local staff, and consider Afaan Oromo if relevant.

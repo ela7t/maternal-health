@@ -1083,10 +1083,9 @@ export function ParticipantWorkspace({
                             {msg.messageContent}
                           </td>
                           <td>
-                            {["sent", "delivered", "submitted"].includes(msg.status) && (
-                              <span className="badge badge-success">Delivered</span>
-                            )}
-                            {msg.status === "pending" && <span className="badge badge-info">Queued</span>}
+                            {msg.status === "delivered" && <span className="badge badge-success">Delivered</span>}
+                            {["sending", "submitted", "sent"].includes(msg.status) && <span className="badge badge-info">Sent</span>}
+                            {["pending", "queued"].includes(msg.status) && <span className="badge badge-info">Queued</span>}
                             {msg.status === "failed" && <span className="badge badge-urgent">Failed</span>}
                             {msg.status === "cancelled" && <span className="badge badge-neutral">Cancelled</span>}
                           </td>

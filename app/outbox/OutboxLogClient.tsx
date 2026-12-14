@@ -178,8 +178,8 @@ export function OutboxLogClient({ rows }: { rows: OutboxLogRow[] }) {
                         {msg.scheduledAtLabel}
                       </td>
                       <td>
-                        {["delivered", "submitted"].includes(msg.status) && <span className="badge badge-success">Delivered</span>}
-                        {msg.status === "sent" && <span className="badge badge-info">Sent</span>}
+                        {msg.status === "delivered" && <span className="badge badge-success">Delivered</span>}
+                        {SENT_STATUSES.includes(msg.status) && <span className="badge badge-info">Sent</span>}
                         {["pending", "queued"].includes(msg.status) && <span className="badge badge-neutral">Queued</span>}
                         {msg.status === "failed" && <span className="badge badge-urgent">Failed</span>}
                         {msg.status === "cancelled" && <span className="badge badge-neutral">Cancelled</span>}

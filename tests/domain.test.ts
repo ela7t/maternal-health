@@ -95,6 +95,8 @@ describe("webhooks", () => {
   it("maps delivery statuses conservatively", () => {
     expect(mapDeliveryStatus("DELIVERED")).toBe("delivered");
     expect(mapDeliveryStatus("Undelivered")).toBe("failed");
+    expect(mapDeliveryStatus("DELIVRD")).toBe("delivered");
+    expect(mapDeliveryStatus("UNDELIV")).toBe("failed");
     expect(mapDeliveryStatus("sent")).toBe("sent");
     expect(mapDeliveryStatus("weird")).toBeNull();
   });
